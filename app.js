@@ -7,7 +7,9 @@ const controls = document.querySelector(".controls");
 const aspectRatioGroup = document.querySelector(".aspect-ratios");
 const gifLayer = document.querySelector("#gif-layer");
 const status = document.querySelector("#status");
+const usageHint = document.querySelector(".usage-hint");
 const hint = document.querySelector("#canvas-hint");
+const trashButton = document.querySelector("#trash");
 const undoButton = document.querySelector("#undo");
 const clearButton = document.querySelector("#clear");
 const backgroundButton = document.querySelector("#background");
@@ -17,7 +19,9 @@ const exportBackdrop = document.querySelector("#export-backdrop");
 const exportCloseButton = document.querySelector("#export-close");
 const exportSubmitButton = document.querySelector("#export-submit");
 const exportFormatButtons = Array.from(document.querySelectorAll("[data-export-format]"));
-const exportSizeButtons = Array.from(document.querySelectorAll("[data-export-size]"));
+const exportSizeButtons = Array.from(document.querySelectorAll("[data-scale]"));
+const exportResolutionControls = document.querySelector("#export-resolution-controls");
+const exportResolutionValue = document.querySelector("#export-resolution-value");
 const gifQualityControls = document.querySelector("#gif-quality-controls");
 const gifQualityInput = document.querySelector("#gif-quality");
 const gifQualityValue = document.querySelector("#gif-quality-value");
@@ -87,6 +91,7 @@ let selectedExportFormat = "png";
 const exportSizes = { png: 1, jpg: 1, mp4: 1 };
 
 function updateControls() {
+  trashButton.disabled = !currentGif;
   undoButton.disabled = placedGifs.length === 0;
   clearButton.disabled = placedGifs.length === 0;
 }
@@ -121,11 +126,48 @@ async function decodeGifAnimation(gif, width, height) {
   }
 
   const data = await response.arrayBuffer();
+  const signature = new Uint8Array(data, 0, Math.min(6, data.byteLength));
+  const header = String.fromCharCode(...signature);
+  const hasGifHeader = header === "GIF87a" || header === "GIF89a";
+  if (!hasGifHeader) {
+    return decodeStillImage(data, width, height, gif);
+  }
+
   if (typeof ImageDecoder === "function" && typeof ImageDecoder.isTypeSupported === "function"
       && await ImageDecoder.isTypeSupported("image/gif")) {
     return decodeGifAnimationWithImageDecoder(data, width, height);
   }
   return decodeGifAnimationWithOmggif(data, width, height);
+}
+
+async function decodeStillImage(data, width, height, gif) {
+  let image;
+  try {
+    image = await createImageBitmap(new Blob([data]));
+  } catch {
+    throw new Error(`Could not decode ${gif.name} as a GIF or supported still image.`);
+  }
+
+  const frameCanvas = document.createElement("canvas");
+  frameCanvas.width = width;
+  frameCanvas.height = height;
+  const frameContext = frameCanvas.getContext("2d");
+  if (!frameContext) {
+    image.close();
+    throw new Error("Could not create an image decoder canvas.");
+  }
+
+  try {
+    frameContext.drawImage(image, 0, 0, width, height);
+    const bitmap = await createImageBitmap(frameCanvas);
+    return {
+      frames: [{ image: bitmap, delayCentiseconds: 100, durationUs: 1_000_000 }],
+      durationCentiseconds: 100,
+      durationUs: 1_000_000,
+    };
+  } finally {
+    image.close();
+  }
 }
 
 async function decodeGifAnimationWithImageDecoder(data, width, height) {
@@ -605,6 +647,7 @@ function fitCanvasToViewport() {
   const controlsStyles = window.getComputedStyle(controls);
   const aspectStyles = window.getComputedStyle(aspectRatioGroup);
   const statusStyles = window.getComputedStyle(status);
+  const usageHintStyles = window.getComputedStyle(usageHint);
   const spacing = (styles, property) => Number.parseFloat(styles[property]) || 0;
   const reservedHeight = header.getBoundingClientRect().height
     + spacing(mainStyles, "paddingTop")
@@ -614,7 +657,10 @@ function fitCanvasToViewport() {
     + aspectRatioGroup.getBoundingClientRect().height
     + spacing(aspectStyles, "marginTop")
     + status.getBoundingClientRect().height
-    + spacing(statusStyles, "marginTop");
+    + (status.hidden ? 0 : spacing(statusStyles, "marginTop"))
+    + usageHint.getBoundingClientRect().height
+    + spacing(usageHintStyles, "marginTop")
+    + spacing(usageHintStyles, "marginBottom");
   const availableHeight = Math.max(0, window.innerHeight - reservedHeight);
   const aspectRatio = canvas.width / canvas.height;
   const width = Math.min(collage.getBoundingClientRect().width, availableHeight * aspectRatio);
@@ -638,15 +684,19 @@ function setCanvasAspectRatio(width, height) {
   canvas.height = nextHeight;
   canvasWrap.style.aspectRatio = `${width} / ${height}`;
   fitCanvasToViewport();
+  updateExportResolution();
   updateGifLayer();
 }
 
 function selectRandomGif() {
   currentGif?.image?.remove();
-  const candidates = gifs.filter((gif) => !gif.failed);
+  const candidates = gifs.filter((gif) => !gif.failed && !gif.discarded);
   if (!candidates.length) {
     currentGif = null;
-    status.textContent = "No loadable GIFs remain. Check the GIFs in GIFS/.";
+    updateControls();
+    status.textContent = gifs.some((gif) => !gif.failed)
+      ? "No GIFs left to place. Refresh the page to restore trashed GIFs."
+      : "No loadable GIFs remain. Check the GIFs in GIFS/.";
     return;
   }
 
@@ -655,6 +705,7 @@ function selectRandomGif() {
   currentGif = pool[Math.floor(Math.random() * pool.length)];
   lastGif = currentGif;
   loadImage(currentGif);
+  updateControls();
   updateGifLayer();
 }
 
@@ -731,7 +782,7 @@ async function loadGifs() {
     );
     usedBundled = result.usedBundled;
     gifs = result.images
-      .map((gif) => ({ ...gif, image: null, failed: false }));
+      .map((gif) => ({ ...gif, image: null, failed: false, discarded: false }));
   } catch (error) {
     const message = "Could not load GIFS/ or the bundled GIF files.";
     status.textContent = message;
@@ -908,6 +959,20 @@ canvas.addEventListener("mouseleave", () => {
 undoButton.addEventListener("click", () => {
   placedGifs.pop()?.image.remove();
   updateControls();
+});
+
+trashButton.addEventListener("click", () => {
+  if (!currentGif || isExporting) {
+    return;
+  }
+  currentGif.discarded = true;
+  pointer = null;
+  canvas.classList.remove("is-resizing");
+  document.body.classList.remove("is-resizing");
+  selectRandomGif();
+  if (currentGif) {
+    status.textContent = "GIF discarded. Showing another one.";
+  }
 });
 
 clearButton.addEventListener("click", () => {
@@ -1141,6 +1206,11 @@ async function exportCollage(format, saveHandlePromise) {
   setExportControlsDisabled(true);
   exportSubmitButton.disabled = true;
 
+  if (!status.hidden) {
+    status.hidden = true;
+    fitCanvasToViewport();
+  }
+
   try {
     const fileHandle = await saveHandlePromise;
     const durationSeconds = Number(mp4DurationInput.value);
@@ -1184,6 +1254,8 @@ async function exportCollage(format, saveHandlePromise) {
     }
     const message = error instanceof Error ? error.message : String(error);
     status.textContent = `Export failed: ${message}`;
+    status.hidden = false;
+    fitCanvasToViewport();
     console.error("Canvas export failed.", error);
   } finally {
     isExporting = false;
@@ -1219,9 +1291,23 @@ function selectExportFormat(format) {
   for (const button of exportFormatButtons) {
     button.setAttribute("aria-pressed", String(button.dataset.exportFormat === format));
   }
+  for (const button of exportSizeButtons) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.scale) === exportSizes[format]));
+  }
+  exportResolutionControls.hidden = format === "gif";
+  updateExportResolution();
   gifQualityControls.hidden = format !== "gif";
   mp4DurationControls.hidden = format !== "mp4";
   exportEffectControls.hidden = format === "gif";
+}
+
+function updateExportResolution() {
+  const scale = selectedExportFormat === "gif"
+    ? GIF_EXPORT_SCALE
+    : exportSizes[selectedExportFormat];
+  const width = Math.max(1, Math.round(canvas.width * scale));
+  const height = Math.max(1, Math.round(canvas.height * scale));
+  exportResolutionValue.textContent = `${width} × ${height} PX`;
 }
 
 for (const button of exportFormatButtons) {
@@ -1232,13 +1318,11 @@ for (const button of exportFormatButtons) {
 
 for (const button of exportSizeButtons) {
   button.addEventListener("click", () => {
-    const format = button.dataset.exportSize;
-    exportSizes[format] = Number(button.dataset.scale);
+    exportSizes[selectedExportFormat] = Number(button.dataset.scale);
     for (const sizeButton of exportSizeButtons) {
-      if (sizeButton.dataset.exportSize === format) {
-        sizeButton.setAttribute("aria-pressed", String(sizeButton === button));
-      }
+      sizeButton.setAttribute("aria-pressed", String(sizeButton === button));
     }
+    updateExportResolution();
   });
 }
 

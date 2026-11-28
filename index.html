@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GIFCOLLAGE</title>
-    <link rel="stylesheet" href="styles.css?v=11">
+    <link rel="stylesheet" href="styles.css?v=17">
     <script src="asset-manifest.js?v=3" defer></script>
     <script src="vendor/gifenc.js?v=1" defer></script>
     <script src="vendor/omggif.js?v=1" defer></script>
-    <script src="app.js?v=27" defer></script>
+    <script src="app.js?v=32" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -33,20 +33,12 @@
             <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" /><path d="m5.5 9 2.2 2.2 4.8-4.8" /></svg>
             <span>PNG</span>
           </button>
-          <div class="export-size-selector" role="group" aria-label="PNG export size">
-            <button type="button" data-export-size="png" data-scale="1" aria-pressed="true">FULL</button>
-            <button type="button" data-export-size="png" data-scale="0.5" aria-pressed="false">HALF</button>
-          </div>
         </div>
         <div class="export-option-row">
           <button class="export-format-option" type="button" data-export-format="jpg" aria-pressed="false">
             <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" /><path d="m5.5 9 2.2 2.2 4.8-4.8" /></svg>
             <span>JPG</span>
           </button>
-          <div class="export-size-selector" role="group" aria-label="JPG export size">
-            <button type="button" data-export-size="jpg" data-scale="1" aria-pressed="true">FULL</button>
-            <button type="button" data-export-size="jpg" data-scale="0.5" aria-pressed="false">HALF</button>
-          </div>
         </div>
         <div class="export-option-row">
           <button class="export-format-option" type="button" data-export-format="gif" aria-pressed="false">
@@ -59,10 +51,6 @@
             <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" /><path d="m5.5 9 2.2 2.2 4.8-4.8" /></svg>
             <span>MP4 · 24 FPS</span>
           </button>
-          <div class="export-size-selector" role="group" aria-label="MP4 export size">
-            <button type="button" data-export-size="mp4" data-scale="1" aria-pressed="true">FULL</button>
-            <button type="button" data-export-size="mp4" data-scale="0.5" aria-pressed="false">HALF</button>
-          </div>
         </div>
       </div>
       <div id="gif-quality-controls" class="gif-quality-controls" hidden>
@@ -88,7 +76,19 @@
         <input id="export-effect" class="export-range" type="range" min="0" max="100" step="1" value="0">
         <p class="gif-quality-hint">0% keeps the original colors; higher values increase dithering and posterization.</p>
       </div>
-      <button id="export-submit" class="export-submit" type="button">EXPORT</button>
+      <div id="export-resolution-controls" class="export-resolution-controls">
+        <div class="export-resolution-row">
+          <span class="export-resolution-label">RESOLUTION:</span>
+          <div class="export-size-selector" role="group" aria-label="Export resolution">
+            <button type="button" data-scale="1" aria-pressed="true">FULL</button>
+            <button type="button" data-scale="0.5" aria-pressed="false">HALF</button>
+          </div>
+        </div>
+        <p id="export-resolution-value" class="export-resolution-value"></p>
+      </div>
+      <div class="export-submit-wrap">
+        <button id="export-submit" class="export-submit" type="button">EXPORT</button>
+      </div>
     </aside>
 
     <main>
@@ -99,6 +99,7 @@
           <p id="canvas-hint" class="canvas-hint">Loading GIFs...</p>
         </div>
         <div class="controls" aria-label="Canvas controls">
+          <button id="trash" type="button" disabled>TRASH</button>
           <button id="undo" type="button" disabled>UNDO</button>
           <button id="clear" type="button" disabled>CLEAR</button>
           <button id="background" type="button">
@@ -108,6 +109,7 @@
             <span>BACKGROUND</span>
           </button>
         </div>
+        <h2 class="aspect-heading">Aspect ratio</h2>
         <div class="aspect-ratios" role="group" aria-label="Canvas aspect ratio">
           <button type="button" data-base-width="1" data-base-height="1" data-inverted="false" aria-pressed="false">1:1</button>
           <button type="button" data-base-width="4" data-base-height="3" data-inverted="false" aria-pressed="false">4:3</button>
@@ -115,7 +117,8 @@
           <button type="button" data-base-width="16" data-base-height="9" data-inverted="false" aria-pressed="false">16:9</button>
           <button type="button" data-base-width="16" data-base-height="10" data-inverted="true" aria-pressed="true">16:10</button>
         </div>
-        <p id="status" class="status" role="status" aria-live="polite">Loading GIFs...</p>
+        <p id="status" class="status" role="status" aria-live="polite" hidden>Loading GIFs...</p>
+        <p class="usage-hint">Click to place a GIF! Hold and drag to increase/decrease the size. Have fun!</p>
       </section>
     </main>
 

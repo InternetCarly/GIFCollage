@@ -50,13 +50,16 @@ body.is-exporting * {
   height: 38px;
   padding: 8px;
   place-items: center;
-  border: 1px solid #999;
-  background: #eee;
+  border: 1px solid #c9a900;
+  background: #ffff00;
   color: #222;
   cursor: var(--link-select-cursor);
 }
 
-.export-toggle:hover,
+.export-toggle:hover {
+  background: #fdd835;
+}
+
 .export-close:hover {
   background: #e2e2e2;
 }
@@ -131,6 +134,26 @@ body.is-exporting * {
 .export-format-list {
   display: grid;
   gap: 8px;
+}
+
+.export-resolution-controls {
+  margin-top: 24px;
+}
+
+.export-resolution-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.export-resolution-label {
+  font-size: 12px;
+}
+
+.export-resolution-value {
+  margin: 8px 0 0;
+  color: #666;
+  font-size: 11px;
 }
 
 .export-option-row {
@@ -254,23 +277,59 @@ body.is-exporting * {
   line-height: 1.5;
 }
 
-.export-submit {
+.export-submit-wrap {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
   align-self: center;
+  margin: auto auto 15px;
+}
+
+.export-submit-wrap::after {
+  position: absolute;
+  z-index: -1;
+  bottom: -15px;
+  left: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  border-radius: 5px;
+  background: #050f48;
+  content: "";
+}
+
+.export-submit {
+  position: relative;
+  display: block;
   min-width: 140px;
-  min-height: 40px;
-  margin-top: auto;
-  padding: 8px 16px;
-  border: 1px solid #999;
-  background: #eee;
-  color: #222;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 24px;
+  border: 0;
+  border-radius: 5px;
+  background: #ffff00;
+  box-shadow: inset 0 1px 0 #ffdd00, 0 10px 0 #cb9c00;
+  color: #050f48;
   cursor: var(--link-select-cursor);
-  font: inherit;
-  font-size: 12px;
+  font-family: "Wiggler", Arial, Helvetica, sans-serif;
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: 0.00em;
   text-align: center;
 }
 
 .export-submit:hover {
-  background: #e2e2e2;
+  background:  #ffd500;
+}
+
+.export-submit:active {
+  top: 10px;
+  background: #f7ad00;
+  box-shadow: inset 0 1px 0 #ffe5c4, inset 0 -3px 0 #915100;
+}
+
+.export-submit:focus-visible {
+  outline: 2px solid #222;
+  outline-offset: 4px;
 }
 
 h1 {
@@ -379,6 +438,12 @@ body.is-resizing {
   justify-content: center;
   gap: 6px;
   white-space: nowrap;
+  background: #ffff00;
+  border-color: #d4b400;
+}
+
+#background:hover {
+  background: #ffdd00;
 }
 
 .shuffle-icon {
@@ -397,12 +462,19 @@ body.is-resizing {
   cursor: var(--link-select-cursor);
 }
 
+.aspect-heading {
+  margin: 10px 0 0;
+  color: #ffff00;
+  font-size: 20px;
+  font-weight: 400;
+}
+
 .aspect-ratios {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .aspect-ratios button {
@@ -427,6 +499,36 @@ body.is-resizing {
   background: #e2e2e2;
 }
 
+.aspect-ratios button {
+  position: relative;
+}
+
+/* Hover hint (skipped on 1:1, which looks the same inverted) */
+.aspect-ratios button:not([data-base-width="1"][data-base-height="1"])::after {
+  content: "click twice to inverse aspect ratio";
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #050f48;
+  color: #ffff00;
+  font-family: "Wiggler", Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.aspect-ratios button:hover::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 .aspect-ratios button[aria-pressed="true"] {
   border-color: #999;
   background: #ddd;
@@ -437,6 +539,15 @@ body.is-resizing {
   margin: 10px 0 0;
   color: #666;
   font-size: 12px;
+}
+
+.usage-hint {
+  margin: 6px 0 0;
+  color: #ffff00;
+  font-family: "Wiggler", Arial, Helvetica, sans-serif;
+  font-size: 18px;
+  line-height: 1.35;
+  text-shadow: 1px 1px 2px #222;
 }
 
 @media (max-width: 520px) {
