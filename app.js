@@ -851,8 +851,16 @@ function updatePointer(event) {
   updateGifLayer();
 }
 
+const TOUCH_TAP_COOLDOWN_MS = 250;
+let lastStampAt = 0;
+
 function beginStamp(event) {
   if (isExporting || !currentGif || pointer?.dragging || event.button !== 0) {
+    return;
+  }
+  // Ignore a second tap that lands right after the last placement on touch screens.
+  if (event.pointerType === "touch" && performance.now() - lastStampAt < TOUCH_TAP_COOLDOWN_MS) {
+    event.preventDefault();
     return;
   }
 
@@ -910,14 +918,12 @@ function finishStamp(event) {
   image.src = gif.url;
 
   placedGifs.push(stamp);
+  lastStampAt = performance.now();
   gifLayer.append(image);
   updateControls();
   pointer = { ...point, width: 180, dragging: false };
   selectRandomGif();
 }
-
-canvas.addEventListener("pointerup", finishStamp);
-window.addEventListener("pointerup", finishStamp);
 
 function cancelStamp(event) {
   if (!pointer?.dragging
@@ -942,16 +948,19 @@ if ("PointerEvent" in window) {
   window.addEventListener("pointerup", finishStamp);
   canvas.addEventListener("pointercancel", cancelStamp);
   window.addEventListener("pointercancel", cancelStamp);
+} else {
+  // Older browsers without pointer events. Phones send copies of each tap as
+  // mouse events, so these must not run alongside the pointer handlers above.
+  canvas.addEventListener("mousedown", beginStamp);
+  canvas.addEventListener("mousemove", updatePointer);
+  window.addEventListener("mousemove", (event) => {
+    if (pointer?.dragging && event.target !== canvas) {
+      updatePointer(event);
+    }
+  });
+  window.addEventListener("mouseup", finishStamp);
 }
 
-canvas.addEventListener("mousedown", beginStamp);
-canvas.addEventListener("mousemove", updatePointer);
-window.addEventListener("mousemove", (event) => {
-  if (pointer?.dragging && event.target !== canvas) {
-    updatePointer(event);
-  }
-});
-window.addEventListener("mouseup", finishStamp);
 canvas.addEventListener("mouseleave", () => {
   if (pointer && !pointer.dragging) {
     pointer = null;
