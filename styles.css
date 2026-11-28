@@ -591,6 +591,58 @@ body.is-resizing {
   background: #ddd;
 }
 
+.download-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgb(0 0 0 / 60%);
+}
+
+.download-overlay[hidden] {
+  display: none;
+}
+
+.download-label {
+  margin: 0;
+  color: #ffff00;
+  font-family: "Wiggler", Arial, Helvetica, sans-serif;
+  font-size: 24px;
+  text-align: center;
+  text-shadow: 1px 1px 2px #222;
+}
+
+.download-bar {
+  width: min(320px, 100%);
+  height: 28px;
+  border: 2px solid #000;
+  border-radius: 0;
+  background-image: repeating-linear-gradient(
+    45deg,
+    #ffff00 0 14px,
+    #c9a900 14px 28px
+  );
+  background-size: 39.6px 39.6px;
+  animation: download-stripes 0.8s linear infinite;
+}
+
+@keyframes download-stripes {
+  to {
+    background-position: 39.6px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-bar {
+    animation: none;
+  }
+}
+
 .status {
   min-height: 18px;
   margin: 10px 0 0;

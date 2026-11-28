@@ -7,6 +7,7 @@ const controls = document.querySelector(".controls");
 const aspectRatioGroup = document.querySelector(".aspect-ratios");
 const gifLayer = document.querySelector("#gif-layer");
 const status = document.querySelector("#status");
+const downloadOverlay = document.querySelector("#download-overlay");
 const usageHint = document.querySelector(".usage-hint");
 const hint = document.querySelector("#canvas-hint");
 const trashButton = document.querySelector("#trash");
@@ -1219,6 +1220,9 @@ async function exportCollage(format, saveHandlePromise) {
 
   try {
     const fileHandle = await saveHandlePromise;
+    if (format === "gif" || format === "mp4") {
+      downloadOverlay.hidden = false;
+    }
     const durationSeconds = Number(mp4DurationInput.value);
     const scale = format === "gif" ? GIF_EXPORT_SCALE : exportSizes[format];
     const effectAmount = Number(exportEffectInput.value);
@@ -1250,6 +1254,7 @@ async function exportCollage(format, saveHandlePromise) {
     showError(`Export failed: ${message}`);
     console.error("Canvas export failed.", error);
   } finally {
+    downloadOverlay.hidden = true;
     isExporting = false;
     document.body.classList.remove("is-exporting");
     setExportControlsDisabled(false);
