@@ -619,7 +619,7 @@ function loadImage(gif) {
   };
   gif.image.onerror = () => {
     gif.failed = true;
-    status.textContent = `Could not load ${gif.name}. Check that it is a valid GIF in GIFS/.`;
+    showError(`Could not load ${gif.name}. Check that it is a valid GIF in GIFS/.`);
     if (currentGif === gif) {
       selectRandomGif();
     }
@@ -639,6 +639,14 @@ function updateGifLayer() {
     }
   } else {
     currentGif?.image?.remove();
+  }
+}
+
+function showError(message) {
+  status.textContent = message;
+  if (status.hidden) {
+    status.hidden = false;
+    fitCanvasToViewport();
   }
 }
 
@@ -694,9 +702,9 @@ function selectRandomGif() {
   if (!candidates.length) {
     currentGif = null;
     updateControls();
-    status.textContent = gifs.some((gif) => !gif.failed)
-      ? "No GIFs left to place. Refresh the page to restore trashed GIFs."
-      : "No loadable GIFs remain. Check the GIFs in GIFS/.";
+    if (!gifs.some((gif) => !gif.failed)) {
+      showError("No loadable GIFs remain. Check the GIFs in GIFS/.");
+    }
     return;
   }
 
@@ -773,19 +781,17 @@ async function listDirectoryImagesWithFallback(directoryName, extensions, bundle
 }
 
 async function loadGifs() {
-  let usedBundled = false;
   try {
     const result = await listDirectoryImagesWithFallback(
       "GIFS",
       [".gif"],
       window.GIFCOLLAGE_ASSETS.gifs,
     );
-    usedBundled = result.usedBundled;
     gifs = result.images
       .map((gif) => ({ ...gif, image: null, failed: false, discarded: false }));
   } catch (error) {
     const message = "Could not load GIFS/ or the bundled GIF files.";
-    status.textContent = message;
+    showError(message);
     hint.textContent = message;
     hint.hidden = false;
     console.error("Failed to load GIF assets.", error);
@@ -796,14 +802,12 @@ async function loadGifs() {
   if (!gifs.length) {
     hint.textContent = "Add .gif files to the GIFS/ folder, then refresh.";
     hint.hidden = false;
-    status.textContent = "No GIF files found in GIFS/.";
+    showError("No GIF files found in GIFS/.");
     fitCanvasToViewport();
     return;
   }
 
   hint.hidden = true;
-  const bundledMessage = usedBundled ? " Using bundled GIFs." : "";
-  status.textContent = `${gifs.length} GIF${gifs.length === 1 ? "" : "s"} ready.${bundledMessage} Hover to preview; drag up or down to resize in place.`;
   fitCanvasToViewport();
   selectRandomGif();
 }
@@ -819,7 +823,7 @@ async function loadBackgrounds() {
     ], window.GIFCOLLAGE_ASSETS.backgrounds);
     backgrounds = result.images;
   } catch (error) {
-    status.textContent = "Could not load BACKGROUNDS/ or the bundled background files; gradients are still available.";
+    showError("Could not load BACKGROUNDS/ or the bundled background files; gradients are still available.");
     console.error("Failed to load background assets.", error);
   }
 }
@@ -901,14 +905,13 @@ function finishStamp(event) {
     stamp.startedAt = performance.now();
   };
   image.onerror = () => {
-    status.textContent = `Could not display stamped GIF ${gif.name}.`;
+    showError(`Could not display stamped GIF ${gif.name}.`);
   };
   image.src = gif.url;
 
   placedGifs.push(stamp);
   gifLayer.append(image);
   updateControls();
-  status.textContent = "GIF stamped. A new one is ready.";
   pointer = { ...point, width: 180, dragging: false };
   selectRandomGif();
 }
@@ -970,9 +973,6 @@ trashButton.addEventListener("click", () => {
   canvas.classList.remove("is-resizing");
   document.body.classList.remove("is-resizing");
   selectRandomGif();
-  if (currentGif) {
-    status.textContent = "GIF discarded. Showing another one.";
-  }
 });
 
 clearButton.addEventListener("click", () => {
@@ -994,7 +994,6 @@ backgroundButton.addEventListener("click", () => {
     canvasWrap.style.backgroundSize = `${BACKGROUND_TILE_SIZE}px`;
     canvasWrap.style.backgroundRepeat = "repeat";
     canvasWrap.style.backgroundPosition = "left top";
-    status.textContent = `Background image selected: ${background.name}.`;
     return;
   }
 
@@ -1027,7 +1026,6 @@ backgroundButton.addEventListener("click", () => {
   canvasWrap.style.backgroundSize = "auto";
   canvasWrap.style.backgroundRepeat = "no-repeat";
   canvasWrap.style.backgroundPosition = "center";
-  status.textContent = "Canvas background changed.";
 });
 
 function openExportMenu() {
@@ -1081,7 +1079,6 @@ async function exportGif() {
       );
       encoder.addFrame(indices, endCentiseconds - startCentiseconds);
       if (frameIndex % 4 === 0) {
-        status.textContent = `Encoding GIF frame ${frameIndex + 1} of ${frameCount}...`;
         await new Promise((resolve) => window.requestAnimationFrame(resolve));
       }
     }
@@ -1216,13 +1213,6 @@ async function exportCollage(format, saveHandlePromise) {
     const durationSeconds = Number(mp4DurationInput.value);
     const scale = format === "gif" ? GIF_EXPORT_SCALE : exportSizes[format];
     const effectAmount = Number(exportEffectInput.value);
-    status.textContent = format === "png"
-      ? "Preparing PNG export..."
-      : format === "jpg"
-        ? "Preparing JPG export..."
-      : format === "gif"
-        ? "Encoding animated GIF..."
-        : `Recording MP4 at 24 fps for ${durationSeconds} seconds...`;
 
     let blob;
     if (format === "png") {
@@ -1240,22 +1230,15 @@ async function exportCollage(format, saveHandlePromise) {
       const writable = await fileHandle.createWritable();
       await writable.write(blob);
       await writable.close();
-      status.textContent = `Saved ${file.filename}.`;
     } else {
       downloadBlob(blob, file.filename);
-      status.textContent = typeof window.showSaveFilePicker === "function"
-        ? `${file.filename} sent to your browser downloads.`
-        : `${file.filename} sent to browser downloads. Set Safari to ask where to save each download to choose a location.`;
     }
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
-      status.textContent = "Export canceled.";
       return;
     }
     const message = error instanceof Error ? error.message : String(error);
-    status.textContent = `Export failed: ${message}`;
-    status.hidden = false;
-    fitCanvasToViewport();
+    showError(`Export failed: ${message}`);
     console.error("Canvas export failed.", error);
   } finally {
     isExporting = false;
@@ -1265,11 +1248,36 @@ async function exportCollage(format, saveHandlePromise) {
   }
 }
 
+const infoToggle = document.querySelector("#info-toggle");
+const infoPanel = document.querySelector("#info-panel");
+const infoBackdrop = document.querySelector("#info-backdrop");
+const infoCloseButton = document.querySelector("#info-close");
+
+function openInfoPanel() {
+  infoPanel.hidden = false;
+  infoBackdrop.hidden = false;
+  infoToggle.setAttribute("aria-expanded", "true");
+  infoCloseButton.focus();
+}
+
+function closeInfoPanel() {
+  infoPanel.hidden = true;
+  infoBackdrop.hidden = true;
+  infoToggle.setAttribute("aria-expanded", "false");
+  infoToggle.focus();
+}
+
 exportToggle.addEventListener("click", openExportMenu);
 exportCloseButton.addEventListener("click", closeExportMenu);
 exportBackdrop.addEventListener("click", closeExportMenu);
+infoToggle.addEventListener("click", openInfoPanel);
+infoCloseButton.addEventListener("click", closeInfoPanel);
+infoBackdrop.addEventListener("click", closeInfoPanel);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !exportPanel.hidden) {
+  if (event.key !== "Escape") return;
+  if (!infoPanel.hidden) {
+    closeInfoPanel();
+  } else if (!exportPanel.hidden) {
     closeExportMenu();
   }
 });
@@ -1373,7 +1381,7 @@ async function initializeAssets() {
       });
     } catch (error) {
       const message = "Could not load embedded GIF data. Run generate_asset_manifest.py.";
-      status.textContent = message;
+      showError(message);
       hint.textContent = message;
       hint.hidden = false;
       console.error("Failed to load local embedded assets.", error);

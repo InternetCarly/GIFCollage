@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GIFCOLLAGE</title>
-    <link rel="stylesheet" href="styles.css?v=17">
+    <link rel="stylesheet" href="styles.css?v=18">
     <script src="asset-manifest.js?v=3" defer></script>
     <script src="vendor/gifenc.js?v=1" defer></script>
     <script src="vendor/omggif.js?v=1" defer></script>
-    <script src="app.js?v=32" defer></script>
+    <script src="app.js?v=33" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -91,6 +91,25 @@
       </div>
     </aside>
 
+    <button id="info-toggle" class="export-toggle info-toggle" type="button" aria-label="Open information panel" aria-expanded="false" aria-controls="info-panel">?</button>
+
+    <div id="info-backdrop" class="info-backdrop" hidden></div>
+    <div id="info-panel" class="info-panel" role="dialog" aria-modal="true" aria-labelledby="info-title" hidden>
+      <div class="export-panel-header">
+        <h2 id="info-title">INFO</h2>
+        <button id="info-close" class="export-close" type="button" aria-label="Close information panel">×</button>
+      </div>
+      <div class="info-body">
+        <p><strong>PLACE:</strong> Hover over the canvas to preview the current GIF, then click to stamp it.</p>
+        <p><strong>RESIZE:</strong> Hold and drag up to enlarge or down to shrink. Release to stamp.</p>
+        <p><strong>TRASH:</strong> Skip the current GIF for this session. Refresh to restore skipped GIFs.</p>
+        <p><strong>UNDO / CLEAR:</strong> Remove the last stamp or all stamps.</p>
+        <p><strong>BACKGROUND:</strong> Apply a random gradient or tiled image background.</p>
+        <p><strong>ASPECT RATIO:</strong> Resize the canvas. Click a ratio again to switch to its inverse.</p>
+        <p><strong>EXPORT:</strong> Use the yellow button in the top right to save as PNG, JPG, GIF, or MP4.</p>
+      </div>
+    </div>
+
     <main>
       <section class="collage" aria-label="GIF collage editor">
         <div class="canvas-wrap">
@@ -109,7 +128,7 @@
             <span>BACKGROUND</span>
           </button>
         </div>
-        <h2 class="aspect-heading">Aspect ratio</h2>
+        <h2 class="aspect-heading">Aspect Ratio:</h2>
         <div class="aspect-ratios" role="group" aria-label="Canvas aspect ratio">
           <button type="button" data-base-width="1" data-base-height="1" data-inverted="false" aria-pressed="false">1:1</button>
           <button type="button" data-base-width="4" data-base-height="3" data-inverted="false" aria-pressed="false">4:3</button>
@@ -117,10 +136,9 @@
           <button type="button" data-base-width="16" data-base-height="9" data-inverted="false" aria-pressed="false">16:9</button>
           <button type="button" data-base-width="16" data-base-height="10" data-inverted="true" aria-pressed="true">16:10</button>
         </div>
-        <p id="status" class="status" role="status" aria-live="polite" hidden>Loading GIFs...</p>
+        <p id="status" class="status" role="status" aria-live="polite" hidden></p>
         <p class="usage-hint">Click to place a GIF! Hold and drag to increase/decrease the size. Have fun!</p>
       </section>
     </main>
-
   </body>
 </html>
