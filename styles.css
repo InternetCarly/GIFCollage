@@ -501,6 +501,29 @@ body.is-resizing {
   background: #ffdd00;
 }
 
+#background-upload {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  padding: 0;
+  background: #ffff00;
+  border-color: #d4b400;
+}
+
+#background-upload:hover {
+  background: #ffdd00;
+}
+
+.camera-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
 .shuffle-icon {
   width: 14px;
   height: 14px;
@@ -657,6 +680,22 @@ body.is-resizing {
   font-size: 18px;
   line-height: 1.35;
   text-shadow: 1px 1px 2px #222;
+}
+
+@media (max-width: 420px) {
+  .controls {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .controls button:not(#background-upload) {
+    min-width: 0;
+    padding: 3px 7px;
+  }
+
+  #background {
+    gap: 4px;
+  }
 }
 
 @media (max-width: 520px) {

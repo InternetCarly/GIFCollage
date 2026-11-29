@@ -14,6 +14,8 @@ const trashButton = document.querySelector("#trash");
 const undoButton = document.querySelector("#undo");
 const clearButton = document.querySelector("#clear");
 const backgroundButton = document.querySelector("#background");
+const backgroundUploadButton = document.querySelector("#background-upload");
+const backgroundFileInput = document.querySelector("#background-file");
 const exportToggle = document.querySelector("#export-toggle");
 const exportPanel = document.querySelector("#export-panel");
 const exportBackdrop = document.querySelector("#export-backdrop");
@@ -114,7 +116,7 @@ function waitForImage(image, description) {
 
 async function prepareExportAssets() {
   const imagePromises = placedGifs.map((stamp) => waitForImage(stamp.image, stamp.gif.name));
-  if (canvasBackground.type === "tile") {
+  if (canvasBackground.type === "tile" || canvasBackground.type === "stretch") {
     imagePromises.push(waitForImage(canvasBackground.image, "the canvas background"));
   }
   await Promise.all(imagePromises);
@@ -384,6 +386,11 @@ function drawCanvasBackground(context) {
   if (canvasBackground.type === "solid") {
     context.fillStyle = canvasBackground.color;
     context.fillRect(0, 0, width, height);
+    return;
+  }
+
+  if (canvasBackground.type === "stretch") {
+    context.drawImage(canvasBackground.image, 0, 0, width, height);
     return;
   }
 
@@ -993,7 +1000,51 @@ clearButton.addEventListener("click", () => {
   updateControls();
 });
 
+let uploadedBackgroundUrl = null;
+
+function releaseUploadedBackground() {
+  if (uploadedBackgroundUrl) {
+    URL.revokeObjectURL(uploadedBackgroundUrl);
+    uploadedBackgroundUrl = null;
+  }
+}
+
+backgroundUploadButton.addEventListener("click", () => {
+  if (!isExporting) {
+    backgroundFileInput.click();
+  }
+});
+
+backgroundFileInput.addEventListener("change", () => {
+  const file = backgroundFileInput.files?.[0];
+  // Reset so picking the same file again still fires "change".
+  backgroundFileInput.value = "";
+  if (!file || isExporting) {
+    return;
+  }
+
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.addEventListener("load", () => {
+    releaseUploadedBackground();
+    uploadedBackgroundUrl = url;
+    // Stretch the image to the canvas edges (no cropping, aspect ratio ignored).
+    canvasBackground = { type: "stretch", image };
+    canvasWrap.style.backgroundImage = `url("${url}")`;
+    canvasWrap.style.backgroundColor = "#fff";
+    canvasWrap.style.backgroundSize = "100% 100%";
+    canvasWrap.style.backgroundRepeat = "no-repeat";
+    canvasWrap.style.backgroundPosition = "left top";
+  }, { once: true });
+  image.addEventListener("error", () => {
+    URL.revokeObjectURL(url);
+    showError(`Could not open ${file.name} as an image. Try a JPG, PNG or GIF.`);
+  }, { once: true });
+  image.src = url;
+});
+
 backgroundButton.addEventListener("click", () => {
+  releaseUploadedBackground();
   if (backgrounds.length && Math.random() < 0.5) {
     const background = backgrounds[Math.floor(Math.random() * backgrounds.length)];
     const image = new Image();
