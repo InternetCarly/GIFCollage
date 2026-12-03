@@ -85,6 +85,28 @@ body.is-exporting * {
   line-height: 1;
 }
 
+.credit {
+  position: fixed;
+  color:#5c5a67;
+  right: 28px;
+  bottom: 20px;
+  z-index: 9;
+  margin: 0;
+  font-family: "Lucida Console", Monaco, monospace;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.credit a {
+  color: inherit;
+  text-decoration: underline;
+  cursor: var(--link-select-cursor);
+}
+
+.credit a:hover {
+  color: #ffff00;
+}
+
 .info-backdrop {
   position: fixed;
   inset: 0;
@@ -638,6 +660,28 @@ body.is-resizing {
   font-size: 24px;
   text-align: center;
   text-shadow: 1px 1px 2px #222;
+}
+
+.download-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.download-actions[hidden],
+.download-bar[hidden] {
+  display: none;
+}
+
+.download-cancel {
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-family: "Wiggler", Arial, Helvetica, sans-serif;
+  font-size: 18px;
+  text-decoration: underline;
 }
 
 .download-bar {

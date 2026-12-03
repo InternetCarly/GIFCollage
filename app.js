@@ -462,6 +462,58 @@ function downloadBlob(blob, filename) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const downloadLabel = downloadOverlay.querySelector(".download-label");
+const downloadBar = downloadOverlay.querySelector(".download-bar");
+const downloadActions = downloadOverlay.querySelector(".download-actions");
+const downloadSaveButton = downloadOverlay.querySelector(".download-save");
+const downloadCancelButton = downloadOverlay.querySelector(".download-cancel");
+
+function getShareableFile(blob, file) {
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function"
+      || !window.matchMedia("(pointer: coarse)").matches) {
+    return null;
+  }
+  const shareFile = new File([blob], file.filename, { type: file.mimeType });
+  try {
+    return navigator.canShare({ files: [shareFile] }) ? shareFile : null;
+  } catch {
+    return null;
+  }
+}
+
+// The share sheet needs a fresh tap (recording outlasts the original gesture),
+// so show a button that opens it — iOS then offers "Save Video" to Photos.
+function offerShareSave(shareFile, blob) {
+  downloadLabel.textContent = "Video ready!";
+  downloadBar.hidden = true;
+  downloadActions.hidden = false;
+  downloadSaveButton.focus();
+
+  return new Promise((resolve) => {
+    const finish = () => {
+      downloadSaveButton.removeEventListener("click", onSave);
+      downloadCancelButton.removeEventListener("click", finish);
+      downloadActions.hidden = true;
+      downloadBar.hidden = false;
+      downloadLabel.textContent = "Downloading...";
+      resolve();
+    };
+    const onSave = async () => {
+      try {
+        await navigator.share({ files: [shareFile] });
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return; // user closed the sheet; let them try again or cancel
+        }
+        downloadBlob(blob, shareFile.name);
+      }
+      finish();
+    };
+    downloadSaveButton.addEventListener("click", onSave);
+    downloadCancelButton.addEventListener("click", finish);
+  });
+}
+
 function canvasToBlob(exportCanvas, mimeType, format, quality) {
   return new Promise((resolve, reject) => {
     exportCanvas.toBlob((blob) => {
@@ -1295,7 +1347,12 @@ async function exportCollage(format, saveHandlePromise) {
       await writable.write(blob);
       await writable.close();
     } else {
-      downloadBlob(blob, file.filename);
+      const shareFile = format === "mp4" ? getShareableFile(blob, file) : null;
+      if (shareFile) {
+        await offerShareSave(shareFile, blob);
+      } else {
+        downloadBlob(blob, file.filename);
+      }
     }
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
